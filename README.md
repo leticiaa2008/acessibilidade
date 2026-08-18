@@ -1,5 +1,3 @@
-# foco()
-
 ## Acessibilidade Web — Navegação sem Mouse
 
 O **foco()** é um projeto de acessibilidade web que demonstra como utilizar o teclado para navegar em uma página sem depender do mouse.
