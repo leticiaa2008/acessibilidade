@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>foco() — Navegação sem mouse, feita para não perder ninguém</title>
+<meta name="description" content="Um estudo interativo sobre foco de teclado e Focus Trap, para pessoas com deficiências motoras." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Manrope:wght@400..800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --plum:        #2B0A1F;
+    --plum-2:      #3D1029;
+    --plum-3:      #4E1636;
+    --magenta:     #FF2D78;
+    --magenta-dark:#E01463;
+    --coral:       #FF7AA8;
+    --blush:       #FFEAF2;
+    --blush-2:     #FFF7FA;
+    --ink:         #2B0A1F;
+    --ink-dim:     #8B5D75;
+    --ink-dim-2:   #B98BA3;
+    --on-plum:     #FBE3EE;
+    --on-plum-dim: #D9A9C2;
+    --ring:        #FFD166;
+    --line:        rgba(43,10,31,0.12);
+    --line-plum:   rgba(255,255,255,0.14);
+    --radius-lg:   26px;
+    --radius-md:   16px;
+    --radius-sm:   10px;
+    --shadow-pink: 0 30px 60px -20px rgba(255,45,120,0.35);
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+
+  body{
+    margin:0;
+    font-family:'Manrope', sans-serif;
+    background:var(--blush-2);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  h1,h2,h3,.display{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+
+  code, kbd, .mono{
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  kbd{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:2.2em;
+    padding:0.28em 0.6em;
+    font-size:0.78em;
+    font-weight:600;
+    border-radius:7px;
+    background:var(--blush-2);
+    color:var(--plum);
+    border:1px solid var(--line);
+    box-shadow:0 2px 0 var(--line);
+  }
+  section .card-dark kbd{
+    background:var(--plum-3);
+    color:var(--on-plum);
+    border-color:var(--line-plum);
+    box-shadow:0 2px 0 rgba(0,0,0,0.35);
+  }
+
+  a{ color:inherit; }
+  img{ max-width:100%; display:block; }
+
+  .wrap{
+    max-width:1120px;
+    margin:0 auto;
+    padding:0 28px;
+  }
+
+  /* ---------------- Visible focus ring: mandatory, never removed ---------------- */
+  a:focus-visible,
+  button:focus-visible,
+  [tabindex]:focus-visible,
+  input:focus-visible{
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  ::selection{ background:var(--magenta); color:#fff; }
+
+  /* ---------------- Top nav ---------------- */
+  .nav{
+    position:sticky;
+    top:0;
+    z-index:80;
+    background:rgba(255,247,250,0.82);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    max-width:1120px;
+    margin:0 auto;
+    padding:16px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:'JetBrains Mono', monospace;
+    font-weight:600;
+    font-size:16px;
+    color:var(--plum);
+    text-decoration:none;
+  }
+  .brand-dot{
+    width:11px; height:11px;
+    border-radius:50%;
+    background:var(--magenta);
+    box-shadow:0 0 0 4px rgba(255,45,120,0.18);
+  }
+  .nav-links{
+    display:flex;
+    gap:6px;
+    list-style:none;
+    margin:0; padding:0;
+  }
+  .nav-links a{
+    display:inline-block;
+    padding:9px 14px;
+    border-radius:999px;
+    font-size:14px;
+    font-weight:600;
+    text-decoration:none;
+    color:var(--ink-dim);
+    transition:background .18s ease, color .18s ease;
+  }
+  .nav-links a:hover{ color:var(--plum); background:var(--blush); }
+  .nav-links a.active{ color:var(--plum); background:var(--blush); }
+  .nav-cta{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--plum);
+    color:var(--on-plum);
+    padding:10px 18px;
+    border-radius:999px;
+    font-size:14px;
+    font-weight:700;
+    text-decoration:none;
+    white-space:nowrap;
+    transition:transform .15s ease, background .15s ease;
+  }
+  .nav-cta:hover{ background:var(--magenta-dark); transform:translateY(-1px); }
+  .nav-toggle{ display:none; }
+
+  @media (max-width: 860px){
+    .nav-links{ display:none; }
+    .nav-cta span.long{ display:none; }
+  }
+
+  /* ---------------- Hero ---------------- */
+  .hero{
+    position:relative;
+    background:
+      radial-gradient(ellipse 900px 500px at 18% -10%, rgba(255,122,168,0.55), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 0%, rgba(255,45,120,0.35), transparent 55%),
+      linear-gradient(180deg, var(--plum) 0%, var(--plum-2) 100%);
+    color:var(--on-plum);
+    overflow:hidden;
+    padding:120px 0 100px;
+  }
+  .hero-grid{
+    display:grid;
+    grid-template-columns:1.05fr 0.95fr;
+    gap:56px;
+    align-items:center;
+  }
+  @media (max-width:920px){
+    .hero-grid{ grid-template-columns:1fr; }
+    .hero{ padding:64px 0 72px; }
+  }
+
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--coral);
+    margin-bottom:22px;
+  }
+  .eyebrow::before{
+    content:'';
+    width:7px; height:7px;
+    border-radius:50%;
+    background:var(--magenta);
+  }
+
+  .hero h1{
+    font-size:clamp(38px, 5.4vw, 64px);
+    line-height:1.04;
+    color:#fff;
+  }
+  .hero h1 em{
+    font-style:italic;
+    color:var(--magenta);
+    background:linear-gradient(180deg, transparent 62%, rgba(255,45,120,0.35) 62%);
+  }
+
+  .hero p.lead{
+    margin-top:24px;
+    font-size:18px;
+    line-height:1.65;
+    color:var(--on-plum-dim);
+    max-width:46ch;
+  }
+
+  .hero-actions{
+    margin-top:36px;
+    display:flex;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    padding:14px 24px;
+    border-radius:999px;
+    font-size:15px;
+    font-weight:700;
+    text-decoration:none;
+    border:1px solid transparent;
+    cursor:pointer;
+    transition:transform .15s ease, filter .15s ease, background .15s ease;
+    font-family:'Manrope', sans-serif;
+  }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{
+    background:var(--magenta);
+    color:#fff;
+    box-shadow:0 16px 32px -10px rgba(255,45,120,0.55);
+  }
+  .btn-primary:hover{ filter:brightness(1.06); transform:translateY(-2px); }
+  .btn-outline-light{
+    background:transparent;
+    border-color:rgba(255,255,255,0.28);
+    color:#fff;
+  }
+  .btn-outline-light:hover{ background:rgba(255,255,255,0.08); }
+  .btn-dark{
+    background:var(--plum);
+    color:var(--on-plum);
+  }
+  .btn-dark:hover{ background:var(--magenta-dark); color:#fff; }
+  .btn-pink-outline{
+    background:transparent;
+    border-color:var(--magenta);
+    color:var(--magenta-dark);
+  }
+  .btn-pink-outline:hover{ background:var(--blush); }
+
+  .hero-stats{
+    margin-top:44px;
+    display:flex;
+    gap:32px;
+    flex-wrap:wrap;
+  }
+  .hero-stats div b{
+    display:block;
+    font-family:'Fraunces', serif;
+    font-size:26px;
+    color:#fff;
+  }
+  .hero-stats div span{
+    font-size:12.5px;
+    color:var(--on-plum-dim);
+  }
+
+  /* ---- Hero signature visual: animated keycap / focus ring row ---- */
+  .keyboard-scene{
+    position:relative;
+    background:rgba(255,255,255,0.04);
+    border:1px solid var(--line-plum);
+    border-radius:28px;
+    padding:32px 28px 28px;
+    backdrop-filter:blur(6px);
+  }
+  .scene-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--on-plum-dim);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    margin-bottom:18px;
+    display:flex;
+    justify-content:space-between;
+  }
+  .ghost-row{
+    display:flex;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .ghost{
+    flex:1;
+    height:46px;
+    border-radius:10px;
+    background:rgba(255,255,255,0.06);
+    border:2px solid transparent;
+    position:relative;
+  }
+  .ghost.trapped{
+    background:rgba(255,45,120,0.14);
+  }
+  .ghost .tag{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--on-plum-dim);
+  }
+  .ghost.trapped .tag{ color:var(--on-plum); }
+
+  .focus-cursor{
+    position:relative;
+    height:0;
+  }
+  .ring{
+    position:absolute;
+    top:-138px;
+    left:0;
+    width:120px;
+    height:46px;
+    border-radius:10px;
+    border:3px solid var(--ring);
+    box-shadow:0 0 0 4px rgba(255,209,102,0.18), 0 8px 22px rgba(255,209,102,0.25);
+    animation: trapMove 5.5s cubic-bezier(.65,0,.35,1) infinite;
+  }
+
+  @keyframes trapMove{
+    0%,8%   { transform:translateX(0);      width:150px; }
+    25%,33% { transform:translateX(163px);  width:150px; }
+    50%,58% { transform:translateX(326px);  width:150px; }
+    75%,83% { transform:translateX(0);      width:150px; }
+    100%    { transform:translateX(0);      width:150px; }
+  }
+
+  .scene-caption{
+    margin-top:20px;
+    padding-top:18px;
+    border-top:1px dashed var(--line-plum);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:13px;
+    color:var(--on-plum-dim);
+  }
+  .scene-caption b{ color:#fff; }
+
+  /* ---------------- Sections generic ---------------- */
+  section{ padding:104px 0; }
+  .section-blush{ background:var(--blush-2); }
+  .section-plum{ background:var(--plum); color:var(--on-plum); }
+  .section-blush-alt{ background:var(--blush); }
+
+  .kicker{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--magenta-dark);
+    margin-bottom:16px;
+    display:block;
+  }
+  .section-plum .kicker{ color:var(--coral); }
+
+  .section-title{
+    font-size:clamp(28px, 3.6vw, 42px);
+    line-height:1.12;
+    max-width:16ch;
+  }
+  .section-sub{
+    margin-top:18px;
+    font-size:16.5px;
+    line-height:1.65;
+    color:var(--ink-dim);
+    max-width:62ch;
+  }
+  .section-plum .section-sub{ color:var(--on-plum-dim); }
+
+  /* .reveal is fully visible by default (no-JS / JS-failure safe fallback).
+     JS adds .reveal-armed right before observing, so the fade-in only
+     happens for visitors who actually get the animation. */
+  .reveal.reveal-armed{
+    opacity:0;
+    transform:translateY(22px);
+    transition:opacity .7s ease, transform .7s ease;
+  }
+  .reveal.reveal-armed.is-visible{
+    opacity:1;
+    transform:translateY(0);
+  }
+
+  /* ---------------- Personas grid ---------------- */
+  .persona-grid{
+    margin-top:52px;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:18px;
+  }
+  @media (max-width:920px){ .persona-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:560px){ .persona-grid{ grid-template-columns:1fr; } }
+
+  .persona-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius-md);
+    padding:26px 22px;
+    transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .persona-card:hover{
+    transform:translateY(-5px);
+    box-shadow:var(--shadow-pink);
+    border-color:transparent;
+  }
+  .persona-num{
+    width:38px; height:38px;
+    border-radius:11px;
+    background:var(--blush);
+    color:var(--magenta-dark);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:13px;
+    margin-bottom:18px;
+  }
+  .persona-card h3{ font-size:18px; margin-bottom:8px; }
+  .persona-card p{ font-size:14px; line-height:1.55; color:var(--ink-dim); margin:0; }
+
+  .risk-banner{
+    margin-top:22px;
+    background:linear-gradient(120deg, var(--plum), var(--plum-2));
+    color:var(--on-plum);
+    border-radius:var(--radius-lg);
+    padding:34px 36px;
+    display:grid;
+    grid-template-columns:auto 1fr;
+    gap:22px;
+    align-items:flex-start;
+  }
+  @media (max-width:640px){ .risk-banner{ grid-template-columns:1fr; } }
+  .risk-icon{
+    width:52px; height:52px;
+    border-radius:14px;
+    background:rgba(255,45,120,0.18);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px;
+    flex:none;
+  }
+  .risk-banner h3{ color:#fff; font-size:19px; margin-bottom:8px; }
+  .risk-banner p{ margin:0; color:var(--on-plum-dim); font-size:15px; line-height:1.65; }
+
+  /* ---------------- Solution flow ---------------- */
+  .flow{
+    margin-top:56px;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:0;
+    position:relative;
+  }
+  @media (max-width:920px){ .flow{ grid-template-columns:1fr; gap:14px; } }
+
+  .flow-step{
+    position:relative;
+    padding:0 20px 0 0;
+  }
+  .flow-step:not(:last-child)::after{
+    content:'→';
+    position:absolute;
+    right:-4px;
+    top:26px;
+    color:var(--coral);
+    font-size:20px;
+  }
+  @media (max-width:920px){ .flow-step:not(:last-child)::after{ display:none; } }
+
+  .flow-step .n{
+    font-family:'JetBrains Mono', monospace;
+    color:var(--coral);
+    font-size:13px;
+    margin-bottom:14px;
+  }
+  .flow-step h3{ color:#fff; font-size:18px; margin-bottom:10px; }
+  .flow-step p{ color:var(--on-plum-dim); font-size:14px; line-height:1.6; margin:0; }
+
+  /* ---------------- Live demo ---------------- */
+  .demo-panel{
+    margin-top:52px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius-lg);
+    overflow:hidden;
+    box-shadow:0 40px 90px -40px rgba(43,10,31,0.25);
+  }
+  .demo-panel-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+  }
+  @media (max-width:860px){ .demo-panel-grid{ grid-template-columns:1fr; } }
+
+  .demo-instructions{
+    padding:40px;
+    border-right:1px solid var(--line);
+  }
+  @media (max-width:860px){ .demo-instructions{ border-right:none; border-bottom:1px solid var(--line); } }
+
+  .demo-instructions h3{ font-size:20px; margin-bottom:18px; }
+  .demo-steps{
+    list-style:none;
+    margin:0; padding:0;
+    display:grid;
+    gap:14px;
+  }
+  .demo-steps li{
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+    font-size:14.5px;
+    line-height:1.55;
+    color:var(--ink-dim);
+  }
+  .demo-steps .num{
+    flex:none;
+    width:24px; height:24px;
+    border-radius:50%;
+    background:var(--blush);
+    color:var(--magenta-dark);
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    margin-top:1px;
+  }
+  .demo-steps b{ color:var(--ink); }
+
+  .demo-stage{
+    padding:40px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:20px;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255,45,120,0.06), transparent 60%),
+      var(--blush-2);
+    position:relative;
+  }
+
+  .demo-btn{
+    background:var(--magenta);
+    color:#fff;
+    border:none;
+    padding:15px 26px;
+    border-radius:12px;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+    font-family:'Manrope', sans-serif;
+    box-shadow:0 14px 28px -10px rgba(255,45,120,0.5);
+    transition:transform .15s ease, filter .15s ease;
+  }
+  .demo-btn:hover{ transform:translateY(-2px); filter:brightness(1.05); }
+  .demo-btn-ghost{
+    background:#fff;
+    color:var(--ink);
+    border:1px solid var(--line);
+    padding:13px 22px;
+    border-radius:12px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:'Manrope', sans-serif;
+  }
+  .demo-btn-ghost:hover{ background:var(--blush); }
+
+  .demo-log{
+    width:100%;
+    max-width:360px;
+    background:var(--plum);
+    color:var(--on-plum-dim);
+    border-radius:12px;
+    padding:14px 16px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    line-height:1.6;
+    min-height:44px;
+  }
+  .demo-log strong{ color:var(--coral); }
+
+  /* overlay/modal (used by the live demo) */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(43,10,31,0.62);
+    backdrop-filter:blur(3px);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:200;
+  }
+  .overlay.is-open{ display:flex; }
+  .modal{
+    width:100%;
+    max-width:420px;
+    background:#fff;
+    border-radius:20px;
+    padding:30px;
+    box-shadow:0 40px 100px rgba(43,10,31,0.45);
+    animation:pop .18s ease-out;
+  }
+  @keyframes pop{ from{opacity:0; transform:translateY(10px) scale(.97);} to{opacity:1; transform:translateY(0) scale(1);} }
+  .modal-icon{
+    width:48px; height:48px;
+    border-radius:14px;
+    background:var(--blush);
+    color:var(--magenta-dark);
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px;
+    margin-bottom:18px;
+  }
+  .modal h4{ font-family:'Fraunces', serif; font-size:21px; margin:0 0 10px; color:var(--ink); }
+  .modal p{ margin:0 0 26px; color:var(--ink-dim); font-size:14.5px; line-height:1.6; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:10px; }
+  .modal-btn{
+    padding:11px 20px;
+    border-radius:10px;
+    font-size:14px;
+    font-weight:700;
+    border:1px solid transparent;
+    cursor:pointer;
+    font-family:'Manrope', sans-serif;
+  }
+  .modal-btn-cancel{ background:var(--blush-2); color:var(--ink); border-color:var(--line); }
+  .modal-btn-cancel:hover{ background:var(--blush); }
+  .modal-btn-confirm{ background:var(--magenta); color:#fff; }
+  .modal-btn-confirm:hover{ background:var(--magenta-dark); }
+
+  /* ---------------- Requirements checklist ---------------- */
+  .req-list{
+    margin-top:52px;
+    display:grid;
+    gap:14px;
+  }
+  .req-row{
+    display:grid;
+    grid-template-columns:auto 280px 1fr;
+    gap:24px;
+    align-items:center;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius-md);
+    padding:24px 28px;
+  }
+  @media (max-width:760px){
+    .req-row{ grid-template-columns:auto 1fr; }
+    .req-row .req-desc{ grid-column:1 / -1; }
+  }
+  .req-check{
+    width:36px; height:36px;
+    border-radius:50%;
+    background:var(--blush);
+    color:var(--magenta-dark);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700;
+    flex:none;
+  }
+  .req-name{ font-size:16px; font-weight:700; }
+  .req-name .mono{ font-size:14px; color:var(--magenta-dark); display:block; margin-top:4px; font-weight:600; }
+  .req-desc{ font-size:14.5px; color:var(--ink-dim); line-height:1.6; }
+
+  /* ---------------- Code section ---------------- */
+  .code-wrap{
+    margin-top:52px;
+    background:var(--plum);
+    border-radius:var(--radius-lg);
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,0.08);
+  }
+  .code-tabs{
+    display:flex;
+    gap:4px;
+    padding:14px 18px 0;
+    background:var(--plum-2);
+  }
+  .code-tab{
+    padding:10px 16px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    color:var(--on-plum-dim);
+    background:transparent;
+    border:none;
+    border-radius:8px 8px 0 0;
+    cursor:pointer;
+  }
+  .code-tab.active{ background:var(--plum); color:var(--coral); }
+  .code-body{
+    position:relative;
+    padding:26px 26px 30px;
+  }
+  .copy-btn{
+    position:absolute;
+    top:18px; right:18px;
+    background:rgba(255,255,255,0.08);
+    color:var(--on-plum-dim);
+    border:1px solid rgba(255,255,255,0.14);
+    padding:7px 13px;
+    border-radius:8px;
+    font-size:12px;
+    font-family:'JetBrains Mono', monospace;
+    cursor:pointer;
+  }
+  .copy-btn:hover{ background:rgba(255,255,255,0.14); color:#fff; }
+  pre{
+    margin:0;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13.2px;
+    line-height:1.7;
+    color:var(--on-plum);
+    overflow-x:auto;
+    white-space:pre;
+  }
+  pre .kw{ color:var(--coral); }
+  pre .fn{ color:#8FD3FF; }
+  pre .str{ color:#FFD166; }
+  pre .cm{ color:var(--on-plum-dim); font-style:italic; }
+  .code-pane{ display:none; }
+  .code-pane.active{ display:block; }
+
+  /* ---------------- Deploy ---------------- */
+  .deploy-grid{
+    margin-top:52px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:18px;
+  }
+  @media (max-width:860px){ .deploy-grid{ grid-template-columns:1fr; } }
+  .deploy-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius-md);
+    padding:28px;
+  }
+  .deploy-card .n{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-size:34px;
+    color:var(--magenta);
+    margin-bottom:14px;
+  }
+  .deploy-card h3{ font-size:17px; margin-bottom:10px; }
+  .deploy-card p{ margin:0; font-size:14px; color:var(--ink-dim); line-height:1.6; }
+
+  .url-box{
+    margin-top:22px;
+    display:flex;
+    gap:12px;
+    background:#fff;
+    border:1.5px dashed var(--magenta);
+    border-radius:14px;
+    padding:20px 24px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .url-box b{ color:var(--magenta-dark); font-family:'JetBrains Mono', monospace; font-size:13px; }
+  .url-box span{ color:var(--ink-dim); font-family:'JetBrains Mono', monospace; font-size:13.5px; }
+
+  /* ---------------- Footer ---------------- */
+  footer{
+    background:var(--plum);
+    color:var(--on-plum-dim);
+    padding:48px 0 32px;
+  }
+  .footer-inner{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:14px;
+    font-size:13.5px;
+  }
+  footer .brand{ color:#fff; }
+
+  /* scrollbar accent (progressive enhancement) */
+  ::-webkit-scrollbar{ width:11px; }
+  ::-webkit-scrollbar-track{ background:var(--blush-2); }
+  ::-webkit-scrollbar-thumb{ background:var(--coral); border-radius:8px; border:3px solid var(--blush-2); }
+</style>
+</head>
+<body>
+
+  <!-- ============ NAV ============ -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top"><span class="brand-dot"></span>foco()</a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#problema">Problema</a></li>
+        <li><a href="#solucao">Solução</a></li>
+        <li><a href="#demo">Demonstração</a></li>
+        <li><a href="#requisitos">Requisitos</a></li>
+        <li><a href="#codigo">Código</a></li>
+      </ul>
+      <a class="nav-cta" href="#demo"><span class="long">Testar com o teclado</span><span aria-hidden="true">⌨</span></a>
+    </div>
+  </nav>
+
+  <!-- ============ HERO ============ -->
+  <header class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">Acessibilidade · Perfil motor</span>
+        <h1>O foco do teclado<br>nunca pode <em>se perder</em>.</h1>
+        <p class="lead">
+          Um estudo interativo sobre navegação sem mouse — para pessoas com paralisia,
+          tremores essenciais, amputações, LER ou baixa coordenação motora. Aqui, o
+          <code style="background:rgba(255,255,255,.08); padding:2px 7px; border-radius:6px; color:var(--coral);">.focus()</code>
+          e o Focus Trap deixam de ser teoria: você testa com o teclado agora.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#demo">Testar a demo ao vivo</a>
+          <a class="btn btn-outline-light" href="#codigo">Ver o código</a>
+        </div>
+        <div class="hero-stats">
+          <div><b>0</b><span>elementos perdidos fora do modal</span></div>
+          <div><b>1</b><span>tecla para sair a qualquer momento</span></div>
+          <div><b>100%</b><span>navegável sem mouse</span></div>
+        </div>
+      </div>
+
+      <div class="keyboard-scene" aria-hidden="true">
+        <div class="scene-label"><span>simulação · tab / shift+tab</span><span>focus trap</span></div>
+        <div class="ghost-row">
+          <div class="ghost"><span class="tag">campo</span></div>
+          <div class="ghost trapped"><span class="tag">cancelar</span></div>
+          <div class="ghost trapped"><span class="tag">confirmar</span></div>
+        </div>
+        <div class="focus-cursor">
+          <div class="ring"></div>
+        </div>
+        <div class="scene-caption">
+          <span>⌨</span>
+          <span>O anel amarelo <b>nunca sai</b> dos dois botões do modal — mesmo que você segure Tab.</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ PROBLEMA ============ -->
+  <section class="section-blush" id="problema">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="kicker">01 · O problema</span>
+        <h2 class="section-title">Quem depende do teclado para navegar</h2>
+        <p class="section-sub">
+          Cerca de 1 em cada 4 adultos convive com alguma deficiência que afeta o uso de
+          dispositivos apontadores. Para essas pessoas, o teclado não é uma preferência — é o
+          único caminho.
+        </p>
+      </div>
+
+      <div class="persona-grid reveal">
+        <div class="persona-card">
+          <div class="persona-num">01</div>
+          <h3>Paralisia</h3>
+          <p>Perda de mobilidade nos membros; controla o computador só com teclado, switch ou eye-tracking.</p>
+        </div>
+        <div class="persona-card">
+          <div class="persona-num">02</div>
+          <h3>Tremores essenciais</h3>
+          <p>Precisão de clique com mouse é difícil ou impossível; o teclado responde de forma previsível.</p>
+        </div>
+        <div class="persona-card">
+          <div class="persona-num">03</div>
+          <h3>Amputações / LER</h3>
+          <p>Dor ou ausência de membro torna o uso prolongado do mouse desconfortável ou inviável.</p>
+        </div>
+        <div class="persona-card">
+          <div class="persona-num">04</div>
+          <h3>Idosos</h3>
+          <p>Perda de coordenação motora fina; Tab e Enter pedem menos precisão do que apontar e clicar.</p>
+        </div>
+      </div>
+
+      <div class="risk-banner reveal">
+        <div class="risk-icon" aria-hidden="true">⚠</div>
+        <div>
+          <h3>O risco central: ficar "preso" na página</h3>
+          <p>
+            Quando um pop-up ou menu aparece e o foco do teclado não é controlado, o Tab continua
+            circulando pelo conteúdo que ficou por trás — invisível — ou o foco some por completo.
+            O usuário não sabe onde está, nem como sair.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SOLUÇÃO ============ -->
+  <section class="section-plum" id="solucao">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="kicker">02 · A solução</span>
+        <h2 class="section-title" style="color:#fff;">Um modal que nunca deixa o foco escapar</h2>
+        <p class="section-sub">
+          Escolhemos o componente mais comum da web — um modal de confirmação — porque é
+          também o que mais exige controle de foco correto. O comportamento abaixo se repete em
+          qualquer app que respeite quem navega só pelo teclado.
+        </p>
+      </div>
+
+      <div class="flow reveal">
+        <div class="flow-step">
+          <div class="n">passo 01</div>
+          <h3>Abrir</h3>
+          <p>O usuário chega ao botão via Tab e pressiona Enter ou Espaço.</p>
+        </div>
+        <div class="flow-step">
+          <div class="n">passo 02</div>
+          <h3>Focar</h3>
+          <p>JavaScript chama <code>.focus()</code> e move o cursor de teclado para dentro do modal.</p>
+        </div>
+        <div class="flow-step">
+          <div class="n">passo 03</div>
+          <h3>Prender</h3>
+          <p>Tab e Shift+Tab circulam só entre os elementos do modal — o Focus Trap.</p>
+        </div>
+        <div class="flow-step">
+          <div class="n">passo 04</div>
+          <h3>Sair</h3>
+          <p>Esc fecha o modal e devolve o foco exatamente para onde o usuário estava.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DEMO ============ -->
+  <section class="section-blush" id="demo">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="kicker">03 · Demonstração ao vivo</span>
+        <h2 class="section-title">Não confie em mim. Teste você mesmo.</h2>
+        <p class="section-sub">
+          Guarde o mouse por um instante. Todo o fluxo abaixo — abrir, navegar, cancelar — pode
+          ser feito sem tocar nele.
+        </p>
+      </div>
+
+      <div class="demo-panel reveal">
+        <div class="demo-panel-grid">
+          <div class="demo-instructions">
+            <h3>Como testar</h3>
+            <ol class="demo-steps">
+              <li><span class="num">1</span><span>Pressione <kbd>Tab</kbd> até chegar em <b>"Excluir conta"</b>, sem usar o mouse.</span></li>
+              <li><span class="num">2</span><span>Pressione <kbd>Enter</kbd> — o foco entra automaticamente no modal.</span></li>
+              <li><span class="num">3</span><span>Pressione <kbd>Tab</kbd> várias vezes: o foco fica preso nos 2 botões do modal.</span></li>
+              <li><span class="num">4</span><span>Pressione <kbd>Esc</kbd> a qualquer momento: o modal fecha e o foco volta ao botão original.</span></li>
+            </ol>
+          </div>
+          <div class="demo-stage">
+            <button type="button" class="demo-btn" id="openModalBtn">Excluir conta</button>
+            <button type="button" class="demo-btn-ghost" id="dummyBtn">Botão de teste (depois do modal)</button>
+            <div class="demo-log" id="log" aria-live="polite"><strong>status:</strong> aguardando ação…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REQUISITOS ============ -->
+  <section class="section-blush-alt" id="requisitos">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="kicker">04 · Requisitos técnicos</span>
+        <h2 class="section-title">O que o código precisa garantir</h2>
+        <p class="section-sub">Três comportamentos, sem exceção, para que o componente seja realmente acessível.</p>
+      </div>
+
+      <div class="req-list reveal">
+        <div class="req-row">
+          <div class="req-check" aria-hidden="true">✓</div>
+          <div class="req-name">Controle de foco<span class="mono">.focus()</span></div>
+          <div class="req-desc">Ao abrir o modal, salvamos <code>document.activeElement</code> e movemos o foco programaticamente para o primeiro elemento focável dentro dele.</div>
+        </div>
+        <div class="req-row">
+          <div class="req-check" aria-hidden="true">✓</div>
+          <div class="req-name">Focus Trap<span class="mono">Tab preso</span></div>
+          <div class="req-desc">No <code>keydown</code>, se Tab sai do último item ele volta ao primeiro (e vice-versa com Shift+Tab) — o foco nunca visita o conteúdo atrás do modal.</div>
+        </div>
+        <div class="req-row">
+          <div class="req-check" aria-hidden="true">✓</div>
+          <div class="req-name">Saída garantida<span class="mono">Escape</span></div>
+          <div class="req-desc">Um listener global intercepta a tecla Esc, fecha o modal e devolve o foco ao elemento que o abriu.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CÓDIGO ============ -->
+  <section class="section-plum" id="codigo">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="kicker">05 · Implementação</span>
+        <h2 class="section-title" style="color:#fff;">O núcleo do Focus Trap</h2>
+        <p class="section-sub">Duas funções pequenas resolvem o problema inteiro: uma abre com foco correto, outra prende o Tab dentro do modal.</p>
+      </div>
+
+      <div class="code-wrap reveal">
+        <div class="code-tabs">
+          <button class="code-tab active" data-tab="open">abrirModal.js</button>
+          <button class="code-tab" data-tab="trap">focusTrap.js</button>
+        </div>
+        <div class="code-body">
+          <button class="copy-btn" id="copyBtn" type="button">copiar</button>
+          <div class="code-pane active" id="pane-open"><pre><span class="kw">function</span> <span class="fn">openModal</span>() {
+  <span class="cm">// guarda quem tinha o foco antes de abrir</span>
+  lastFocusedElement = document.activeElement;
+
+  overlay.classList.add(<span class="str">'is-open'</span>);
+
+  <span class="cm">// move o foco para dentro do modal via .focus()</span>
+  <span class="kw">const</span> focusables = getFocusableElements(modal);
+  (focusables[0] || modal).<span class="fn">focus</span>();
+
+  document.<span class="fn">addEventListener</span>(<span class="str">'keydown'</span>, handleKeydown, <span class="kw">true</span>);
+}
+
+<span class="kw">function</span> <span class="fn">closeModal</span>(reason) {
+  overlay.classList.remove(<span class="str">'is-open'</span>);
+  document.<span class="fn">removeEventListener</span>(<span class="str">'keydown'</span>, handleKeydown, <span class="kw">true</span>);
+
+  <span class="cm">// devolve o foco: o usuário nunca "some" da página</span>
+  <span class="kw">if</span> (lastFocusedElement) lastFocusedElement.<span class="fn">focus</span>();
+}</pre></div>
+          <div class="code-pane" id="pane-trap"><pre><span class="kw">function</span> <span class="fn">handleKeydown</span>(e) {
+  <span class="kw">if</span> (e.key === <span class="str">'Escape'</span>) {
+    e.<span class="fn">preventDefault</span>();
+    <span class="fn">closeModal</span>(<span class="str">'esc'</span>);      <span class="cm">// Esc sempre sai do modal</span>
+    <span class="kw">return</span>;
+  }
+
+  <span class="kw">if</span> (e.key === <span class="str">'Tab'</span>) {
+    <span class="kw">const</span> focusables = <span class="fn">getFocusableElements</span>(modal);
+    <span class="kw">const</span> first = focusables[0];
+    <span class="kw">const</span> last  = focusables[focusables.length - 1];
+
+    <span class="kw">if</span> (e.shiftKey && document.activeElement === first) {
+      e.<span class="fn">preventDefault</span>();
+      last.<span class="fn">focus</span>();          <span class="cm">// volta pro último item</span>
+    } <span class="kw">else if</span> (!e.shiftKey && document.activeElement === last) {
+      e.<span class="fn">preventDefault</span>();
+      first.<span class="fn">focus</span>();         <span class="cm">// volta pro primeiro item</span>
+    }
+  }
+}</pre></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+  <footer>
+    <div class="wrap footer-inner">
+      <a class="brand" href="#top"><span class="brand-dot"></span>foco()</a>
+      <span>Projeto de Acessibilidade Web · Perfil Motor · Agosto de 2026</span>
+    </div>
+  </footer>
+
+  <!-- ============ MODAL (usado pela demo) ============ -->
+  <div class="overlay" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDesc" id="modal">
+      <div class="modal-icon" aria-hidden="true">⚠</div>
+      <h4 id="modalTitle">Excluir sua conta?</h4>
+      <p id="modalDesc">
+        Essa ação é permanente. Todos os seus dados serão removidos e não poderão ser
+        recuperados. Pressione <strong>Esc</strong> para cancelar a qualquer momento.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn-cancel" id="cancelBtn">Cancelar</button>
+        <button type="button" class="modal-btn modal-btn-confirm" id="confirmBtn">Sim, excluir</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+
+  /* ---------- Nav: active link on scroll ---------- */
+  const sections = document.querySelectorAll('section[id], header[id]');
+  const navLinks = document.querySelectorAll('.nav-links a');
+  const navObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const id = entry.target.getAttribute('id');
+      const link = document.querySelector('.nav-links a[href="#' + id + '"]');
+      if (!link) return;
+      if (entry.isIntersecting){
+        navLinks.forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-45% 0px -45% 0px' });
+  sections.forEach(s => navObserver.observe(s));
+
+  /* ---------- Scroll reveal (progressive enhancement) ---------- */
+  const revealEls = document.querySelectorAll('.reveal');
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting){
+        entry.target.classList.add('is-visible');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  revealEls.forEach(el => {
+    el.classList.add('reveal-armed');
+    revealObserver.observe(el);
+  });
+
+  /* ---------- Code tabs ---------- */
+  const tabs = document.querySelectorAll('.code-tab');
+  const panes = { open: document.getElementById('pane-open'), trap: document.getElementById('pane-trap') };
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      Object.values(panes).forEach(p => p.classList.remove('active'));
+      panes[tab.dataset.tab].classList.add('active');
+    });
+  });
+
+  const copyBtn = document.getElementById('copyBtn');
+  copyBtn.addEventListener('click', () => {
+    const activePane = document.querySelector('.code-pane.active pre');
+    const text = activePane.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      const original = copyBtn.textContent;
+      copyBtn.textContent = 'copiado!';
+      setTimeout(() => { copyBtn.textContent = original; }, 1600);
+    }).catch(() => {});
+  });
+
+  /* ---------- Accessible modal (Focus Trap demo) ---------- */
+  const openBtn    = document.getElementById('openModalBtn');
+  const dummyBtn   = document.getElementById('dummyBtn');
+  const overlay    = document.getElementById('overlay');
+  const modal      = document.getElementById('modal');
+  const cancelBtn  = document.getElementById('cancelBtn');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const logEl      = document.getElementById('log');
+
+  let lastFocusedElement = null;
+
+  function log(msg){ logEl.innerHTML = '<strong>status:</strong> ' + msg; }
+
+  const FOCUSABLE_SELECTOR = [
+    'a[href]', 'button:not([disabled])', 'textarea:not([disabled])',
+    'input:not([disabled])', 'select:not([disabled])', '[tabindex]:not([tabindex="-1"])'
+  ].join(',');
+
+  function getFocusableElements(container){
+    return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR))
+      .filter(el => el.offsetParent !== null);
+  }
+
+  function openModal(){
+    lastFocusedElement = document.activeElement;
+    overlay.classList.add('is-open');
+    const focusables = getFocusableElements(modal);
+    (focusables[0] || modal).focus();
+    document.addEventListener('keydown', handleKeydown, true);
+    log('modal aberto — foco movido para dentro dele.');
+  }
+
+  function closeModal(reason){
+    overlay.classList.remove('is-open');
+    document.removeEventListener('keydown', handleKeydown, true);
+    if (lastFocusedElement) lastFocusedElement.focus();
+    log('modal fechado (' + reason + ') — foco devolvido ao botão original.');
+  }
+
+  function handleKeydown(e){
+    if (e.key === 'Escape'){
+      e.preventDefault();
+      closeModal('Esc');
+      return;
+    }
+    if (e.key === 'Tab'){
+      const focusables = getFocusableElements(modal);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last  = focusables[focusables.length - 1];
+
+      if (e.shiftKey && document.activeElement === first){
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last){
+        e.preventDefault();
+        first.focus();
+      } else if (!modal.contains(document.activeElement)){
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  }
+
+  overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeModal('clique fora'); });
+  openBtn.addEventListener('click', openModal);
+  cancelBtn.addEventListener('click', () => closeModal('cancelar'));
+  confirmBtn.addEventListener('click', () => {
+  alert('A conta foi excluída com sucesso!');
+  closeModal('confirmar exclusão');
+});
+  dummyBtn.addEventListener('click', () => log('botão de teste clicado (fora do modal).'));
+
+})();
+</script>
+</body>
+</html>
